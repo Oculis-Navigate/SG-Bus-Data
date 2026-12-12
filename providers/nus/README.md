@@ -16,3 +16,9 @@ Source register for review, not a claim of redistribution rights:
 - `sources.json`: source revisions, applicability dates, review status and attribution.
 
 No candidate link implies shared boarding, a zero-minute transfer or permission to merge saved stops.
+
+## Academic date monitoring ([#1](https://github.com/Oculis-Navigate/SG-Bus-Data/issues/1))
+
+`academic-anchors.json` records NUSMods starts in order: Semester 1, Semester 2, Special Term I, Special Term II. These are not shuttle operating periods or holiday dates. Run `python3 -m tools.nus_calendar` online, or use Actions → Check NUS academic dates → Run workflow. The read-only schedule targets 09:17 Singapore time on 5 January, April, July and October. If GitHub disables schedules after 60 days of public repository inactivity, re-enable the workflow and run it manually.
+
+Changes, missing years (including upcoming AY from July), invalid data and network failures fail the check without changing releases. For a date change, verify the NUSMods revision against Registrar dates and transport notices, then update the source permalink and starts in a reviewed PR. Do not use this comparison to switch schedules automatically.
