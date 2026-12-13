@@ -1,0 +1,1045 @@
+{
+  "observed": "2026-12-12",
+  "source": "https://inetapps.nus.edu.sg/univus/web/api/esb",
+  "inputSHA256": "e28c6248de827d20c4adcee1d782e64559f07d6af446aa5c77b6cbce1f0ee8f9",
+  "stops": [
+    {
+      "id": "AS5",
+      "name": "AS 5",
+      "short": "AS 5",
+      "lat": 1.293619,
+      "lon": 103.771475
+    },
+    {
+      "id": "BG-MRT",
+      "name": "Botanic Gardens MRT (PUDO)",
+      "short": "BG MRT",
+      "lat": 1.322614,
+      "lon": 103.815914
+    },
+    {
+      "id": "BIZ2",
+      "name": "BIZ 2",
+      "short": "BIZ 2",
+      "lat": 1.293223,
+      "lon": 103.775068
+    },
+    {
+      "id": "CG",
+      "name": "College Green",
+      "short": "College Gr",
+      "lat": 1.323337,
+      "lon": 103.816276
+    },
+    {
+      "id": "CLB",
+      "name": "Central Library",
+      "short": "CLB",
+      "lat": 1.296544,
+      "lon": 103.772569
+    },
+    {
+      "id": "COM3",
+      "name": "COM 3",
+      "short": "COM 3",
+      "lat": 1.294431,
+      "lon": 103.775217
+    },
+    {
+      "id": "HSSML-OPP",
+      "name": "Opp HSSML",
+      "short": "Opp HSSML",
+      "lat": 1.292798,
+      "lon": 103.774978
+    },
+    {
+      "id": "IT",
+      "name": "Information Technology",
+      "short": "IT",
+      "lat": 1.297204,
+      "lon": 103.772688
+    },
+    {
+      "id": "JP-SCH-16151",
+      "name": "The Japanese Primary School",
+      "short": "Jpn Pr Sch",
+      "lat": 1.30077,
+      "lon": 103.769904
+    },
+    {
+      "id": "KR-MRT",
+      "name": "Kent Ridge MRT",
+      "short": "KR MRT",
+      "lat": 1.29482,
+      "lon": 103.784413
+    },
+    {
+      "id": "KR-MRT-OPP",
+      "name": "Opp Kent Ridge MRT",
+      "short": "Opp KR MRT",
+      "lat": 1.294962,
+      "lon": 103.784556
+    },
+    {
+      "id": "KRB",
+      "name": "Kent Ridge Bus Terminal",
+      "short": "KR Bus Ter",
+      "lat": 1.29443,
+      "lon": 103.769997
+    },
+    {
+      "id": "KV",
+      "name": "Kent Vale",
+      "short": "Kent Vale",
+      "lat": 1.301899,
+      "lon": 103.769455
+    },
+    {
+      "id": "LT13",
+      "name": "LT 13",
+      "short": "LT 13",
+      "lat": 1.294552,
+      "lon": 103.770635
+    },
+    {
+      "id": "LT13-OPP",
+      "name": "Ventus",
+      "short": "Ventus",
+      "lat": 1.29534,
+      "lon": 103.770617
+    },
+    {
+      "id": "LT27",
+      "name": "LT 27",
+      "short": "LT 27",
+      "lat": 1.297421,
+      "lon": 103.780941
+    },
+    {
+      "id": "MUSEUM",
+      "name": "Museum",
+      "short": "Museum",
+      "lat": 1.301081,
+      "lon": 103.77369
+    },
+    {
+      "id": "NUSS-OPP",
+      "name": "Opp NUSS",
+      "short": "Opp NUSS",
+      "lat": 1.293208,
+      "lon": 103.772618
+    },
+    {
+      "id": "OTH",
+      "name": "Oei Tiong Ham Building",
+      "short": "OTH Bldg",
+      "lat": 1.319796,
+      "lon": 103.817774
+    },
+    {
+      "id": "PGP",
+      "name": "Prince George's Park",
+      "short": "PGP",
+      "lat": 1.291765,
+      "lon": 103.780419
+    },
+    {
+      "id": "PGPR",
+      "name": "Prince George's Park Foyer",
+      "short": "PGP Foyer",
+      "lat": 1.290994,
+      "lon": 103.781153
+    },
+    {
+      "id": "RAFFLES",
+      "name": "Raffles Hall",
+      "short": "Raffles Hall",
+      "lat": 1.300946,
+      "lon": 103.772703
+    },
+    {
+      "id": "S17",
+      "name": "S 17",
+      "short": "S 17",
+      "lat": 1.297519,
+      "lon": 103.78073
+    },
+    {
+      "id": "SDE3-OPP",
+      "name": "Opp SDE 3",
+      "short": "Opp SDE 3",
+      "lat": 1.297799,
+      "lon": 103.769603
+    },
+    {
+      "id": "TCOMS",
+      "name": "TCOMS",
+      "short": "TCOMS",
+      "lat": 1.293654,
+      "lon": 103.776898
+    },
+    {
+      "id": "TCOMS-OPP",
+      "name": "Opp TCOMS",
+      "short": "Opp TCOMS",
+      "lat": 1.293789,
+      "lon": 103.776715
+    },
+    {
+      "id": "UHALL",
+      "name": "University Hall",
+      "short": "UHall",
+      "lat": 1.297127,
+      "lon": 103.778822
+    },
+    {
+      "id": "UHALL-OPP",
+      "name": "Opp University Hall",
+      "short": "Opp UHall",
+      "lat": 1.297574,
+      "lon": 103.778088
+    },
+    {
+      "id": "UHC",
+      "name": "University Health Centre",
+      "short": "UHC",
+      "lat": 1.29891,
+      "lon": 103.776103
+    },
+    {
+      "id": "UHC-OPP",
+      "name": "Opp University Health Centre",
+      "short": "Opp UHC",
+      "lat": 1.298788,
+      "lon": 103.775612
+    },
+    {
+      "id": "UTOWN",
+      "name": "University Town",
+      "short": "UTown",
+      "lat": 1.303876,
+      "lon": 103.774621
+    },
+    {
+      "id": "YIH",
+      "name": "Yusof Ishak House",
+      "short": "YIH",
+      "lat": 1.298885,
+      "lon": 103.774377
+    },
+    {
+      "id": "YIH-OPP",
+      "name": "Opp Yusof Ishak House",
+      "short": "Opp YIH",
+      "lat": 1.298904,
+      "lon": 103.774118
+    }
+  ],
+  "routes": [
+    {
+      "service": "A1",
+      "routeId": 90287,
+      "calls": [
+        {
+          "code": "KRB-A1-S",
+          "sourceSeq": 1,
+          "lat": 1.294068,
+          "lon": 103.769836
+        },
+        {
+          "code": "LT13",
+          "sourceSeq": 2,
+          "lat": 1.294552,
+          "lon": 103.770635
+        },
+        {
+          "code": "AS5",
+          "sourceSeq": 3,
+          "lat": 1.293619,
+          "lon": 103.771475
+        },
+        {
+          "code": "BIZ2",
+          "sourceSeq": 4,
+          "lat": 1.293223,
+          "lon": 103.775068
+        },
+        {
+          "code": "TCOMS-OPP",
+          "sourceSeq": 5,
+          "lat": 1.293789,
+          "lon": 103.776715
+        },
+        {
+          "code": "PGP",
+          "sourceSeq": 6,
+          "lat": 1.291765,
+          "lon": 103.780419
+        },
+        {
+          "code": "KR-MRT",
+          "sourceSeq": 7,
+          "lat": 1.294748,
+          "lon": 103.784331
+        },
+        {
+          "code": "LT27",
+          "sourceSeq": 8,
+          "lat": 1.297266,
+          "lon": 103.780943
+        },
+        {
+          "code": "UHALL",
+          "sourceSeq": 9,
+          "lat": 1.297127,
+          "lon": 103.778822
+        },
+        {
+          "code": "UHC-OPP",
+          "sourceSeq": 10,
+          "lat": 1.298695,
+          "lon": 103.775616
+        },
+        {
+          "code": "YIH",
+          "sourceSeq": 11,
+          "lat": 1.298885,
+          "lon": 103.774377
+        },
+        {
+          "code": "CLB",
+          "sourceSeq": 12,
+          "lat": 1.296544,
+          "lon": 103.772569
+        },
+        {
+          "code": "KRB-A1-E",
+          "sourceSeq": 32767,
+          "lat": 1.294536,
+          "lon": 103.77
+        }
+      ],
+      "windows": [
+        {
+          "period": "Term",
+          "day": "Mon-Fri",
+          "dates": [],
+          "first": "07:15",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "Sat",
+          "dates": [],
+          "first": "07:17",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "Sun",
+          "dates": [],
+          "first": "09:07",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "PH",
+          "dates": [],
+          "first": "09:07",
+          "last": "23:00"
+        }
+      ]
+    },
+    {
+      "service": "A2",
+      "routeId": 90289,
+      "calls": [
+        {
+          "code": "KRB-A2-S",
+          "sourceSeq": 1,
+          "lat": 1.293823,
+          "lon": 103.769671
+        },
+        {
+          "code": "IT",
+          "sourceSeq": 2,
+          "lat": 1.297204,
+          "lon": 103.772688
+        },
+        {
+          "code": "YIH-OPP",
+          "sourceSeq": 3,
+          "lat": 1.298904,
+          "lon": 103.774118
+        },
+        {
+          "code": "MUSEUM",
+          "sourceSeq": 4,
+          "lat": 1.301081,
+          "lon": 103.77369
+        },
+        {
+          "code": "UHC",
+          "sourceSeq": 5,
+          "lat": 1.29891,
+          "lon": 103.776103
+        },
+        {
+          "code": "UHALL-OPP",
+          "sourceSeq": 6,
+          "lat": 1.297518,
+          "lon": 103.77813
+        },
+        {
+          "code": "S17",
+          "sourceSeq": 7,
+          "lat": 1.297519,
+          "lon": 103.78073
+        },
+        {
+          "code": "KR-MRT-OPP",
+          "sourceSeq": 8,
+          "lat": 1.294923,
+          "lon": 103.784603
+        },
+        {
+          "code": "PGPR",
+          "sourceSeq": 9,
+          "lat": 1.290969,
+          "lon": 103.78109
+        },
+        {
+          "code": "TCOMS",
+          "sourceSeq": 10,
+          "lat": 1.293654,
+          "lon": 103.776898
+        },
+        {
+          "code": "HSSML-OPP",
+          "sourceSeq": 11,
+          "lat": 1.292798,
+          "lon": 103.774978
+        },
+        {
+          "code": "NUSS-OPP",
+          "sourceSeq": 12,
+          "lat": 1.293208,
+          "lon": 103.772618
+        },
+        {
+          "code": "LT13-OPP",
+          "sourceSeq": 13,
+          "lat": 1.29534,
+          "lon": 103.770617
+        },
+        {
+          "code": "KRB-A2-E",
+          "sourceSeq": 32767,
+          "lat": 1.29443,
+          "lon": 103.769997
+        }
+      ],
+      "windows": [
+        {
+          "period": "Term",
+          "day": "Mon-Fri",
+          "dates": [],
+          "first": "07:15",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "Sat",
+          "dates": [],
+          "first": "07:15",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "Sun",
+          "dates": [],
+          "first": "09:00",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "PH",
+          "dates": [],
+          "first": "09:00",
+          "last": "23:00"
+        }
+      ]
+    },
+    {
+      "service": "D1",
+      "routeId": 90294,
+      "calls": [
+        {
+          "code": "COM3-D1-S",
+          "sourceSeq": 1,
+          "lat": 1.294431,
+          "lon": 103.775217
+        },
+        {
+          "code": "HSSML-OPP",
+          "sourceSeq": 2,
+          "lat": 1.292798,
+          "lon": 103.774978
+        },
+        {
+          "code": "NUSS-OPP",
+          "sourceSeq": 3,
+          "lat": 1.293208,
+          "lon": 103.772618
+        },
+        {
+          "code": "LT13-OPP",
+          "sourceSeq": 4,
+          "lat": 1.29534,
+          "lon": 103.770617
+        },
+        {
+          "code": "IT",
+          "sourceSeq": 5,
+          "lat": 1.297204,
+          "lon": 103.772688
+        },
+        {
+          "code": "YIH-OPP",
+          "sourceSeq": 6,
+          "lat": 1.298904,
+          "lon": 103.77412
+        },
+        {
+          "code": "MUSEUM",
+          "sourceSeq": 7,
+          "lat": 1.301081,
+          "lon": 103.77369
+        },
+        {
+          "code": "UTOWN",
+          "sourceSeq": 8,
+          "lat": 1.303876,
+          "lon": 103.774621
+        },
+        {
+          "code": "YIH",
+          "sourceSeq": 9,
+          "lat": 1.298883,
+          "lon": 103.774377
+        },
+        {
+          "code": "CLB",
+          "sourceSeq": 10,
+          "lat": 1.296581,
+          "lon": 103.772494
+        },
+        {
+          "code": "LT13",
+          "sourceSeq": 11,
+          "lat": 1.294552,
+          "lon": 103.770635
+        },
+        {
+          "code": "AS5",
+          "sourceSeq": 12,
+          "lat": 1.293619,
+          "lon": 103.771475
+        },
+        {
+          "code": "BIZ2",
+          "sourceSeq": 13,
+          "lat": 1.293223,
+          "lon": 103.775068
+        },
+        {
+          "code": "COM3-D1-E",
+          "sourceSeq": 32767,
+          "lat": 1.294431,
+          "lon": 103.775217
+        }
+      ],
+      "windows": [
+        {
+          "period": "Term",
+          "day": "Mon-Fri",
+          "dates": [],
+          "first": "07:20",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "Sat",
+          "dates": [],
+          "first": "07:20",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "Sun",
+          "dates": [],
+          "first": "09:10",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "PH",
+          "dates": [],
+          "first": "09:10",
+          "last": "23:00"
+        }
+      ]
+    },
+    {
+      "service": "D2",
+      "routeId": 90295,
+      "calls": [
+        {
+          "code": "COM3-D2-S",
+          "sourceSeq": 1,
+          "lat": 1.294431,
+          "lon": 103.775217
+        },
+        {
+          "code": "TCOMS-OPP",
+          "sourceSeq": 2,
+          "lat": 1.293789,
+          "lon": 103.776715
+        },
+        {
+          "code": "PGP",
+          "sourceSeq": 3,
+          "lat": 1.291765,
+          "lon": 103.780419
+        },
+        {
+          "code": "KR-MRT",
+          "sourceSeq": 4,
+          "lat": 1.29483,
+          "lon": 103.784439
+        },
+        {
+          "code": "LT27",
+          "sourceSeq": 5,
+          "lat": 1.297421,
+          "lon": 103.780941
+        },
+        {
+          "code": "UHALL",
+          "sourceSeq": 6,
+          "lat": 1.297127,
+          "lon": 103.778822
+        },
+        {
+          "code": "UHC-OPP",
+          "sourceSeq": 7,
+          "lat": 1.298788,
+          "lon": 103.775612
+        },
+        {
+          "code": "MUSEUM",
+          "sourceSeq": 8,
+          "lat": 1.301081,
+          "lon": 103.77369
+        },
+        {
+          "code": "UTOWN",
+          "sourceSeq": 9,
+          "lat": 1.303433,
+          "lon": 103.774326
+        },
+        {
+          "code": "UHC",
+          "sourceSeq": 10,
+          "lat": 1.29891,
+          "lon": 103.776103
+        },
+        {
+          "code": "UHALL-OPP",
+          "sourceSeq": 11,
+          "lat": 1.297574,
+          "lon": 103.778088
+        },
+        {
+          "code": "S17",
+          "sourceSeq": 12,
+          "lat": 1.297519,
+          "lon": 103.78073
+        },
+        {
+          "code": "KR-MRT-OPP",
+          "sourceSeq": 13,
+          "lat": 1.294962,
+          "lon": 103.784556
+        },
+        {
+          "code": "PGPR",
+          "sourceSeq": 14,
+          "lat": 1.291016,
+          "lon": 103.781185
+        },
+        {
+          "code": "TCOMS",
+          "sourceSeq": 15,
+          "lat": 1.293654,
+          "lon": 103.776898
+        },
+        {
+          "code": "COM3-D2-E",
+          "sourceSeq": 32767,
+          "lat": 1.294431,
+          "lon": 103.775217
+        }
+      ],
+      "windows": [
+        {
+          "period": "Term",
+          "day": "Mon-Fri",
+          "dates": [],
+          "first": "07:15",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "Sat",
+          "dates": [],
+          "first": "07:15",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "Sun",
+          "dates": [],
+          "first": "09:00",
+          "last": "23:00"
+        },
+        {
+          "period": "Term",
+          "day": "PH",
+          "dates": [],
+          "first": "09:00",
+          "last": "23:00"
+        }
+      ]
+    },
+    {
+      "service": "K",
+      "routeId": 90297,
+      "calls": [
+        {
+          "code": "PGP",
+          "sourceSeq": 1,
+          "lat": 1.291765,
+          "lon": 103.780419
+        },
+        {
+          "code": "KR-MRT",
+          "sourceSeq": 2,
+          "lat": 1.29482,
+          "lon": 103.784413
+        },
+        {
+          "code": "LT27",
+          "sourceSeq": 3,
+          "lat": 1.297421,
+          "lon": 103.780941
+        },
+        {
+          "code": "UHALL",
+          "sourceSeq": 4,
+          "lat": 1.297127,
+          "lon": 103.778822
+        },
+        {
+          "code": "UHC-OPP",
+          "sourceSeq": 5,
+          "lat": 1.298788,
+          "lon": 103.775612
+        },
+        {
+          "code": "YIH",
+          "sourceSeq": 6,
+          "lat": 1.298885,
+          "lon": 103.774377
+        },
+        {
+          "code": "CLB",
+          "sourceSeq": 7,
+          "lat": 1.296544,
+          "lon": 103.772569
+        },
+        {
+          "code": "SDE3-OPP",
+          "sourceSeq": 8,
+          "lat": 1.297799,
+          "lon": 103.769603
+        },
+        {
+          "code": "JP-SCH-16151",
+          "sourceSeq": 9,
+          "lat": 1.30077,
+          "lon": 103.769904
+        },
+        {
+          "code": "KV",
+          "sourceSeq": 10,
+          "lat": 1.301899,
+          "lon": 103.769455
+        },
+        {
+          "code": "MUSEUM",
+          "sourceSeq": 11,
+          "lat": 1.301081,
+          "lon": 103.77369
+        },
+        {
+          "code": "UHC",
+          "sourceSeq": 12,
+          "lat": 1.29891,
+          "lon": 103.776103
+        },
+        {
+          "code": "UHALL-OPP",
+          "sourceSeq": 13,
+          "lat": 1.297574,
+          "lon": 103.778088
+        },
+        {
+          "code": "S17",
+          "sourceSeq": 14,
+          "lat": 1.297519,
+          "lon": 103.78073
+        },
+        {
+          "code": "KR-MRT-OPP",
+          "sourceSeq": 15,
+          "lat": 1.294962,
+          "lon": 103.784556
+        },
+        {
+          "code": "PGPR",
+          "sourceSeq": 32767,
+          "lat": 1.290994,
+          "lon": 103.781153
+        }
+      ],
+      "windows": [
+        {
+          "period": "Term",
+          "day": "Mon-Fri",
+          "dates": [],
+          "first": "07:04",
+          "last": "23:04"
+        },
+        {
+          "period": "Term",
+          "day": "Sat",
+          "dates": [],
+          "first": "07:04",
+          "last": "19:44"
+        }
+      ]
+    },
+    {
+      "service": "P",
+      "routeId": 183488,
+      "calls": [
+        {
+          "code": "KV",
+          "sourceSeq": 1,
+          "lat": 1.30186,
+          "lon": 103.769514
+        },
+        {
+          "code": "CG",
+          "sourceSeq": 2,
+          "lat": 1.323337,
+          "lon": 103.816276
+        },
+        {
+          "code": "OTH",
+          "sourceSeq": 3,
+          "lat": 1.319796,
+          "lon": 103.817774
+        },
+        {
+          "code": "BG-MRT",
+          "sourceSeq": 4,
+          "lat": 1.322614,
+          "lon": 103.815914
+        },
+        {
+          "code": "KR-MRT",
+          "sourceSeq": 5,
+          "lat": 1.294779,
+          "lon": 103.784349
+        },
+        {
+          "code": "UHC-OPP",
+          "sourceSeq": 6,
+          "lat": 1.298742,
+          "lon": 103.775659
+        },
+        {
+          "code": "UTOWN",
+          "sourceSeq": 7,
+          "lat": 1.303568,
+          "lon": 103.774406
+        },
+        {
+          "code": "KV-P-E",
+          "sourceSeq": 32767,
+          "lat": 1.301622,
+          "lon": 103.769973
+        }
+      ],
+      "windows": [
+        {
+          "period": "Term",
+          "day": "Mon-Fri",
+          "dates": [],
+          "first": "08:20",
+          "last": "17:25"
+        }
+      ]
+    },
+    {
+      "service": "R1",
+      "routeId": 183492,
+      "calls": [
+        {
+          "code": "KV",
+          "sourceSeq": 1,
+          "lat": 1.301851,
+          "lon": 103.76955
+        },
+        {
+          "code": "MUSEUM",
+          "sourceSeq": 2,
+          "lat": 1.301074,
+          "lon": 103.773659
+        },
+        {
+          "code": "UTOWN",
+          "sourceSeq": 3,
+          "lat": 1.303638,
+          "lon": 103.77472
+        },
+        {
+          "code": "YIH",
+          "sourceSeq": 4,
+          "lat": 1.298863,
+          "lon": 103.774321
+        },
+        {
+          "code": "CLB",
+          "sourceSeq": 5,
+          "lat": 1.296308,
+          "lon": 103.77216
+        },
+        {
+          "code": "LT13",
+          "sourceSeq": 6,
+          "lat": 1.294814,
+          "lon": 103.770598
+        },
+        {
+          "code": "AS5",
+          "sourceSeq": 7,
+          "lat": 1.293483,
+          "lon": 103.771779
+        },
+        {
+          "code": "BIZ2",
+          "sourceSeq": 8,
+          "lat": 1.293367,
+          "lon": 103.775162
+        },
+        {
+          "code": "PGP",
+          "sourceSeq": 32767,
+          "lat": 1.291805,
+          "lon": 103.78042
+        }
+      ],
+      "windows": [
+        {
+          "period": "Term",
+          "day": "Mon-Fri",
+          "dates": [],
+          "first": "07:40",
+          "last": "19:30"
+        }
+      ]
+    },
+    {
+      "service": "R2",
+      "routeId": 183432,
+      "calls": [
+        {
+          "code": "PGP",
+          "sourceSeq": 1,
+          "lat": 1.291807,
+          "lon": 103.780418
+        },
+        {
+          "code": "HSSML-OPP",
+          "sourceSeq": 2,
+          "lat": 1.292971,
+          "lon": 103.775081
+        },
+        {
+          "code": "NUSS-OPP",
+          "sourceSeq": 3,
+          "lat": 1.293282,
+          "lon": 103.772437
+        },
+        {
+          "code": "LT13-OPP",
+          "sourceSeq": 4,
+          "lat": 1.295353,
+          "lon": 103.770575
+        },
+        {
+          "code": "IT",
+          "sourceSeq": 5,
+          "lat": 1.297204,
+          "lon": 103.772688
+        },
+        {
+          "code": "YIH-OPP",
+          "sourceSeq": 6,
+          "lat": 1.298961,
+          "lon": 103.774152
+        },
+        {
+          "code": "UTOWN",
+          "sourceSeq": 7,
+          "lat": 1.303667,
+          "lon": 103.774779
+        },
+        {
+          "code": "RAFFLES",
+          "sourceSeq": 8,
+          "lat": 1.300946,
+          "lon": 103.772703
+        },
+        {
+          "code": "KV",
+          "sourceSeq": 32767,
+          "lat": 1.301851,
+          "lon": 103.76955
+        }
+      ],
+      "windows": [
+        {
+          "period": "Term",
+          "day": "Mon-Fri",
+          "dates": [],
+          "first": "08:20",
+          "last": "19:30"
+        }
+      ]
+    }
+  ]
+}
