@@ -20,19 +20,20 @@ async function collect(browser) {
     console.log('Pickup count',count);
     return count>0;
   });
+  // Reuse the public Blue screen action in this ephemeral anonymous context.
+  // It does not depend on third-party map rendering or optional notice overlays.
+  const [initial]=await Promise.all([capture(),page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'})]);
+  const action=initial.request();
+  const body=action.postDataJSON();
+  if(body.screenData.variables.RouteId!=='Blue' || new URL(action.url()).origin!==origin) throw Error('default route changed');
+  const headers={'content-type':'application/json; charset=UTF-8','x-csrftoken':await action.headerValue('x-csrftoken') || ''};
   const routes={};
   for(const colour of ['Blue','Red','Green','Brown','Grey']) {
     console.log('Reading',colour);
-    const [response]=await Promise.all([capture(),(async()=>{
-      if(colour==='Blue') {
-        const landing=await page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'});
-        console.log('Landing',landing.status());
-      } else {
-        const close=page.getByText('Close',{exact:true}).first();
-        if(await close.isVisible()) await close.click();
-        await page.getByText(colour,{exact:true}).first().click();
-      }
-    })()]);
+    body.screenData.variables.RouteId=colour;
+    const response=colour==='Blue' ? initial : await page.request.post(action.url(),{
+      headers,data:body,maxRedirects:0,timeout:20000,failOnStatusCode:true
+    });
     const {CheckPoint,PickupPoints}=(await response.json()).data;
     const stops=PickupPoints.PickupPointResult.Pickuppoint.List.map(p=>[p.Busstopcode,p.Pickupname,+p.Lat,+p.Lng]);
     const points=CheckPoint.CheckPointResult.CheckPoint.List.map(p=>[Math.round(+p.Latitude*1e6),Math.round(+p.Longitude*1e6)]);
