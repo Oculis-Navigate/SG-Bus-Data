@@ -20,12 +20,37 @@ class Omnibus(unittest.TestCase):
 
     def test_fail_closed(self):
         for change in (lambda r:r['Green']['pointsE6'].reverse(), lambda r:r['Grey']['bands'].update(holiday=[]),
-                       lambda r:r['Brown']['stops'].pop(), lambda r:r['Blue']['bands']['weekday'].pop(),
+                       lambda r:r['Brown']['stops'].pop(), lambda r:r['Blue']['bands']['weekday'].pop(1),
                        lambda r:r['Red']['pointsE6'].clear()):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 value = json.loads(json.dumps(self.data))
                 change(value['routes'])
                 build(value)
+
+    def test_published_hours_can_move_by_route_and_day(self):
+        blue = self.data['routes']['Blue']['bands']
+        blue['weekday'][-1][1] = 1410
+        blue['holiday'][-1][1] = 1350
+        blue['saturday'][0][0] = 495
+        pack = json.loads(build(self.data))
+        self.assertEqual(pack['routes']['Blue']['bands'], blue)
+        for bad in (0, 1441, 1400.5):
+            blue['weekday'][-1][1] = bad
+            with self.assertRaises(ValueError):
+                build(self.data)
+
+    def test_source_clock_changes_and_mismatches(self):
+        calls = [[], ['Hall 1','0700hr'], ['Hall 2','0708hr'], ['Hall 1','0732hr']]
+        times = [[], ['Mon - Fri', '0700 - 2330', '7']]
+        def parse():
+            return schedule('Green', {'green': [calls, times]}, ['Hall 1','Hall 2'])
+        self.assertEqual(parse()[1]['weekday'], [[420,1410,7,7]])
+        times[1][1] = '0700 - 2400'
+        self.assertEqual(parse()[1]['weekday'][0][1], 1440)
+        for value in ('0730 - 2300', '0700 - 0030', '0700 - 2460', ''):
+            times[1][1] = value
+            with self.assertRaises(ValueError):
+                parse()
 
     def test_table_alignment(self):
         rows = [[[], ['Pioneer Stn Exit B (Blk 649A)', '0730hr'], ['Hall 1','0738hr'], ['Pioneer Stn Exit B','0802hr']],
