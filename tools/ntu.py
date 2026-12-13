@@ -38,6 +38,23 @@ def label(text):
     return {'Opp Yunnan Garden': 'Opp Yunnan Gdn', 'Lee Wee Nam Library': 'Lee Wee Nam Lib'}.get(base, base)
 
 
+def validate_hours(colour, first, bands):
+    expected = {'Green': {'weekday'}, 'Brown': {'saturday', 'holiday'}}.get(colour, set(DAYS.values()))
+    require(set(bands) == expected, 'day coverage')
+    for rows in bands.values():
+        require(rows, 'missing hours')
+        previous = None
+        for a, b, low, high in rows:
+            require(all(type(v) is int for v in (a, b, low, high)) and
+                    0 <= a < b <= 1440 and (previous is None or previous == a) and
+                    1 <= low <= high <= 120, 'invalid band')
+            previous = b
+    # The first-run table covers weekdays, except Brown's weekend service.
+    primary = bands['saturday' if colour == 'Brown' else 'weekday']
+    require(first and all(type(t) is int and 0 <= t < 1440 for t in first) and
+            first == sorted(first) and first[0] == primary[0][0] and first[-1] <= primary[-1][1], 'invalid first run')
+
+
 def schedule(colour, tables, names):
     if colour == 'Grey':
         return [], {}
@@ -46,7 +63,6 @@ def schedule(colour, tables, names):
         names = names + [names[0]]  # alighting-only Pioneer return, not another pickup
     require([label(row[0]) for row in calls[1:]] == names, f'{colour}: stop order changed')
     first = [clock(row[1].removesuffix('hr')) for row in calls[1:]]
-    require(first == sorted(first) and first[0] == 450, 'first run')
     result = {}
     for day, windows, headways in times[1:]:
         key = DAYS[' '.join(day.split())]
@@ -55,15 +71,14 @@ def schedule(colour, tables, names):
         require(len(spans) == len(headways.splitlines()), 'unpaired frequency')
         rows = []
         for span, freq in zip(spans, headways.splitlines()):
-            a, b = [clock(x.strip()) for x in span.split('-')]
+            opening, closing = (x.strip() for x in span.split('-'))
+            a, b = clock(opening), 1440 if closing == '2400' else clock(closing)
             numbers = [int(x) for x in freq.split('-')]
             require(1 <= len(numbers) <= 2 and 1 <= numbers[0] <= numbers[-1] <= 120, 'frequency')
             require(a < b and (not rows or rows[-1][1] == a), 'schedule gap/overlap')
             rows.append([a, b, numbers[0], numbers[-1]])
-        require(rows and rows[-1][1] == 1380, 'review end time')
         result[key] = rows
-    expected = {'Green': {'weekday'}, 'Brown': {'saturday', 'holiday'}}.get(colour, set(DAYS.values()))
-    require(set(result) == expected, 'day coverage')
+    validate_hours(colour, first, result)
     return first, result
 
 
@@ -110,16 +125,8 @@ def validate(source, lookup):
         if colour == 'Grey':
             require(not first and not bands, 'Grey requires explicit review')
             continue
-        require(len(first) == len(ids) + int(colour in ('Green','Brown')) and first[0] == 450 and
-                all(type(t) is int and 450 <= t <= 540 for t in first) and first == sorted(first), 'invalid first run')
-        expected = {'Green': {'weekday'}, 'Brown': {'saturday','holiday'}}.get(colour, set(DAYS.values()))
-        require(set(bands) == expected, 'day coverage')
-        for day, rows in bands.items():
-            start = 480 if colour in ('Red','Blue') and day != 'weekday' else 450
-            for a,b,low,high in rows:
-                require(all(type(v) is int for v in (a,b,low,high)) and start == a < b and 1 <= low <= high <= 120, 'invalid band')
-                start = b
-            require(start == 1380, 'incomplete day')
+        require(len(first) == len(ids) + int(colour in ('Green','Brown')), 'invalid first run length')
+        validate_hours(colour, first, bands)
 
 
 def build(source, directory=None):
