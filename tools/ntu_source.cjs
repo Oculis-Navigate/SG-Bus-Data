@@ -24,8 +24,9 @@ async function collect(browser) {
   // It does not depend on third-party map rendering or optional notice overlays.
   const screen = name => page.waitForResponse(r=>new URL(r.url()).origin===origin &&
     new URL(r.url()).pathname.endsWith('/'+name) && r.status()===200);
-  const [initial,inventory,notices]=await Promise.all([
+  const [initial,inventory,notices,times,days]=await Promise.all([
     capture(),screen('DataActionGetRoutesList'),screen('DataActionGetAnnoucement'),
+    screen('ActionSyncFMS_RouteMinMaxTimes'),screen('ActionSyncSg_SpecialDay_ss'),
     page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'})
   ]);
   const colours=(await inventory.json()).data.RouteList.List.map(item=>item.Route).sort();
@@ -35,6 +36,17 @@ async function collect(browser) {
     console.error('Review NTU Omnibus announcements before refreshing');
     throw Error('unreviewed announcement');
   }
+  const records=(await times.json()).data.LocalFMS_RouteMinMaxTimes.List
+    .filter(r=>r.ServiceId==='NTU' && r.RouteId==='Grey');
+  if(records.length!==1) throw Error('Grey timetable missing or ambiguous');
+  const windows=JSON.parse(records[0].Json).RouteMinMaxTimeResult.RouteMinMaxTime.map(r=>{
+    if(r.Route!=='Grey' || r.DayType!=='Special Day') throw Error('new Grey service type');
+    return [r.Dates,r.FirstTime,r.LastTime];
+  });
+  const dates=(await days.json()).data.LocalSg_SpecialDay_ss.List
+    .filter(r=>r.RouteId==='Grey').map(r=>r.SpecialDayDate);
+  const grey={windows,dates};
+  if(process.argv[3]==='--calendar') return {grey};
   const action=initial.request();
   const body=action.postDataJSON();
   if(body.screenData.variables.RouteId!=='Blue' || new URL(action.url()).origin!==origin) throw Error('default route changed');
@@ -73,7 +85,7 @@ async function collect(browser) {
     }
     return output;
   });
-  return {routes,tables};
+  return {routes,tables,grey};
 }
 (async()=>{
   const browser=await chromium.launch();
