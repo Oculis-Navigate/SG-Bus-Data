@@ -1,0 +1,42 @@
+{
+  "2026": {
+    "source": "https://www.mom.gov.sg/-/media/mom/documents/employment-practices/public-holidays/public-holidays-sg-2026.ics",
+    "dates": [
+      20260101,
+      20260217,
+      20260218,
+      20260321,
+      20260403,
+      20260501,
+      20260527,
+      20260531,
+      20260809,
+      20261108,
+      20261225
+    ],
+    "observed": [
+      20260601,
+      20260810,
+      20261109
+    ]
+  },
+  "2027": {
+    "source": "https://www.mom.gov.sg/-/media/mom/documents/employment-practices/public-holidays/public-holidays-sg-2027.ics",
+    "dates": [
+      20270101,
+      20270206,
+      20270207,
+      20270310,
+      20270326,
+      20270501,
+      20270517,
+      20270520,
+      20270809,
+      20271028,
+      20271225
+    ],
+    "observed": [
+      20270208
+    ]
+  }
+}

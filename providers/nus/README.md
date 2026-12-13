@@ -1,5 +1,15 @@
 # NUS internal shuttles
 
+## Oculis v1 candidate
+
+Run `python3 -m unittest discover -s tests` and `python3 -m tools.campus_pack --check-mom --output /new/path/NUS.json` from the repository root. The file is canonical UTF-8; its SHA-256 gives the immutable `nus-v1-<hash>` tag. The manual workflow requires main, an explicit publish input, the dataset-production environment and `ALLOW_NUS_RELEASE=true`. It uses a prerelease to keep LTA as the only GitHub latest channel. Never replace the contents of an existing tag. On correction publish a new reviewed generation. The v1 native reader requires the original stop IDs, links and ordered call codes; network changes need a compatibility review.
+
+The quarterly calendar check compares the current and next annual MOM ICS files with `calendars/singapore.json`. Review changes including exceptional public holidays; do not drop the prior year near midnight. Sunday observances add the following Monday. Term starts at each main semester and includes recess, reading and exams through the 17th Saturday. Orientation and special terms use Vacation. No extrapolation beyond the covered academic year.
+
+`running-times/2026-12-13.json` contains only anonymous adjacent pass intervals (seconds, Sunday vacation morning, 69 samples across 34 directed intervals). Not GPS points, passenger events or official timings. Add a separate file per independently reviewed capture against the matching network hash. Calibration uses the median seconds per metre of repeated interior intervals. Individual repeated service-specific medians are blended with two prior passes; singletons and terminal layovers do not train that segment. Chord lengths are weights, not road distances. K uses the published 16-minute outbound interval; P preserves every trip’s timing anchors and OTH layover. Interpolations are estimates, not measured driving speeds. The small Sunday sample is not a peak, term or reliability study.
+
+The older source review below is provenance, not a claim of stand equivalence.
+
 Source register for review, not a claim of redistribution rights:
 
 - [NUS Campus Map](https://map.nus.edu.sg/main/mobile/shuttle_routes): route and public stop number associations.
