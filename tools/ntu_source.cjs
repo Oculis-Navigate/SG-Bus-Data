@@ -13,9 +13,13 @@ async function collect(browser) {
       console.log('Omnibus',r.request().resourceType(),r.status());
     }
   });
-  const capture = () => page.waitForResponse(async r=>new URL(r.url()).origin===origin &&
-    new URL(r.url()).pathname.endsWith('/DataActionGetPickupCheckPoints') && r.status()===200 &&
-    (await r.json()).data?.PickupPoints?.PickupPointResult?.Pickuppoint?.List?.length>0);
+  const capture = () => page.waitForResponse(async r=>{
+    const url=new URL(r.url());
+    if(url.origin!==origin || !url.pathname.endsWith('/DataActionGetPickupCheckPoints') || r.status()!==200) return false;
+    const count=(await r.json()).data?.PickupPoints?.PickupPointResult?.Pickuppoint?.List?.length;
+    console.log('Pickup count',count);
+    return count>0;
+  });
   const routes={};
   for(const colour of ['Blue','Red','Green','Brown','Grey']) {
     console.log('Reading',colour);
@@ -23,8 +27,11 @@ async function collect(browser) {
       if(colour==='Blue') {
         const landing=await page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'});
         console.log('Landing',landing.status());
-        await page.getByText('Close',{exact:true}).first().click();
-      } else await page.getByText(colour,{exact:true}).first().click();
+      } else {
+        const close=page.getByText('Close',{exact:true}).first();
+        if(await close.isVisible()) await close.click();
+        await page.getByText(colour,{exact:true}).first().click();
+      }
     })()]);
     const {CheckPoint,PickupPoints}=(await response.json()).data;
     const stops=PickupPoints.PickupPointResult.Pickuppoint.List.map(p=>[p.Busstopcode,p.Pickupname,+p.Lat,+p.Lng]);
