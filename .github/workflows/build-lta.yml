@@ -1,0 +1,68 @@
+name: Build LTA bus catalogue
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the LTA catalogue as a new immutable release
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: lta-bus-catalogue
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main' && !inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          trap 'rm -rf "$RUNNER_TEMP/lta-release"' EXIT
+          python3 -m unittest discover -s tests -p 'test_lta.py' -v
+          python3 -m tools.lta --output "$RUNNER_TEMP/lta-release"
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.publish && vars.ALLOW_LTA_RELEASE == 'true'
+    environment: dataset-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build independently of other providers and routing releases
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_lta.py' -v
+          python3 -m tools.lta --output "$RUNNER_TEMP/lta-release"
+      - name: Publish new content-addressed LTA tag only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/lta-release"
+          tag="lta-v1-$(sha256sum lta-manifest.json | cut -d' ' -f1)"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Already published: $tag. Not moving any tags."
+            exit 0
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "LTA bus catalogue ${tag:7:12}" \
+            --notes 'Contains information from LTA DataMall Bus Stops, Routes and Services, Singapore Open Data Licence 1.0 https://data.gov.sg/open-data-licence. See lta-manifest.json for acquisition age and attribution. Static data only.' \
+            lta-manifest.json lta-reference-v1.json.gz
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/lta-release"
+  blocked:
+    if: github.ref != 'refs/heads/main' || (inputs.publish && vars.ALLOW_LTA_RELEASE != 'true')
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo 'Use main. Publication also requires ALLOW_LTA_RELEASE=true and dataset-production approval.'
+          exit 1
