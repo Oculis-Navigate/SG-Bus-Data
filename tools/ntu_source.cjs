@@ -1,0 +1,50 @@
+// Run with Playwright Chromium. Only project public stop/line and timetable fields.
+// Never persist browser state, HTTP envelopes, map credentials or vehicle observations.
+const { chromium } = require('playwright');
+const fs = require('node:fs');
+const origin = 'https://apps.ntu.edu.sg';
+const schedule = 'https://www.ntu.edu.sg/about-us/visiting-ntu/internal-campus-shuttle';
+async function collect(browser) {
+  const page = await browser.newPage({viewport:{width:430,height:900}});
+  page.setDefaultTimeout(25000);
+  const capture = () => page.waitForResponse(async r=>new URL(r.url()).origin===origin &&
+    new URL(r.url()).pathname.endsWith('/DataActionGetPickupCheckPoints') && r.status()===200 &&
+    (await r.json()).data?.PickupPoints?.PickupPointResult?.Pickuppoint?.List?.length>0);
+  const routes={};
+  for(const colour of ['Blue','Red','Green','Brown','Grey']) {
+    const ready=capture();
+    if(colour==='Blue') {
+      await page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'});
+      await page.getByText('Close',{exact:true}).first().click();
+    } else await page.getByText(colour,{exact:true}).first().click();
+    const {CheckPoint,PickupPoints}=(await (await ready).json()).data;
+    const stops=PickupPoints.PickupPointResult.Pickuppoint.List.map(p=>[p.Busstopcode,p.Pickupname,+p.Lat,+p.Lng]);
+    const points=CheckPoint.CheckPointResult.CheckPoint.List.map(p=>[Math.round(+p.Latitude*1e6),Math.round(+p.Longitude*1e6)]);
+    if (!points.length || !stops.length) throw Error('incomplete '+colour);
+    routes[colour]={stops,points};
+    await page.waitForTimeout(1800);
+  }
+  const res=await page.goto(schedule,{waitUntil:'domcontentloaded'});
+  if(!res.ok()) throw Error('schedule unavailable');
+  const tables=await page.evaluate(()=>{
+    const output={};
+    for(const img of document.images){
+      const colour=img.src.match(/campus-shuttle_(blue|red|green|brown)_/i)?.[1].toLowerCase();
+      if(!colour)continue;
+      const tables=Array.from(document.querySelectorAll('table')).filter(t=>img.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING).slice(0,2);
+      if(tables.length!==2 || !tables[0].textContent.includes('First Bus Arrival Time') || output[colour])throw Error('review table layout: '+colour+' '+tables.length);
+      output[colour]=tables.map(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>{
+        const copy=c.cloneNode(true);
+        for (const br of copy.querySelectorAll('br')) br.replaceWith('\n');
+        return copy.textContent.replace(/\u00a0/g,' ').trim();
+      })));
+    }
+    return output;
+  });
+  return {routes,tables};
+}
+(async()=>{
+  const browser=await chromium.launch();
+  try {fs.writeFileSync(process.argv[2],JSON.stringify(await collect(browser)),{flag:'wx'});}
+  finally {await browser.close();}
+})().catch(()=>{console.error('NTU public source not recognised or unavailable. Review manually.');process.exitCode=1;});

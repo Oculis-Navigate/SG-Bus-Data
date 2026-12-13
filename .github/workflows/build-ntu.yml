@@ -1,0 +1,54 @@
+name: Build NTU reference
+on:
+  schedule:
+    - cron: '27 19 4 * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish reviewed NTU snapshot (never replaces LTA latest)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - name: Check public source against reviewed snapshot
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --no-save playwright@1.65.1
+          node_modules/.bin/playwright install chromium --only-shell
+          node tools/ntu_source.cjs "$RUNNER_TEMP/projection.json"
+      - id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$(python3 -c 'from tools.ntu import TAG; print(TAG)')" -p 'lta-*' -D "$RUNNER_TEMP/public"
+          python3 -m tools.ntu --source "$RUNNER_TEMP/projection.json" --lta "$RUNNER_TEMP/public" --output NTU.json
+          echo "digest=$(sha256sum NTU.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main' && vars.ALLOW_NTU_RELEASE == 'true'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: dataset-production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.verify.outputs.digest }}
+        run: |
+          gh release download "$(python3 -c 'from tools.ntu import TAG; print(TAG)')" -p 'lta-*' -D "$RUNNER_TEMP/public"
+          python3 -m tools.ntu --lta "$RUNNER_TEMP/public" --output NTU.json
+          echo "$EXPECTED  NTU.json" | sha256sum --check
+          gh release create "ntu-v1-$EXPECTED" NTU.json --target "$GITHUB_SHA" --prerelease --latest=false --title "NTU reference ${EXPECTED:0:12}" --notes 'NTU Omnibus routes and NTU campus timetable. Grey is seasonal; no activation dates inferred. See providers/ntu for provenance.'
