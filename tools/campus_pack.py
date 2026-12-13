@@ -44,7 +44,7 @@ def periods(starts):
     return sorted(result)
 
 
-def calibration(network):
+def calibration(network, distances, usable=None):
     # Fit one generic travel prior, not a timetable or a claim of road distance.
     # Use medians of repeated non-terminal passages, never a single GPS fix.
     samples = {}
@@ -57,10 +57,10 @@ def calibration(network):
                 samples.setdefault((service,a,b), []).extend(times)
     ratios = []
     for r in network['routes']:
-        for a,b in zip(r['calls'][1:-1],r['calls'][2:-1]):
+        for i,(a,b) in enumerate(zip(r['calls'][1:-1],r['calls'][2:-1]),1):
             times = samples.get((r['service'],a['code'],b['code']), [])
-            if len(times) >= 2:
-                ratios.append(statistics.median(times) / distance(a,b))
+            if len(times) >= 2 and (usable is None or usable[r['service']][i]):
+                ratios.append(statistics.median(times) / distances[r['service']][i])
     require(len(ratios) >= 10, 'insufficient campus calibration')
     return statistics.median(ratios), samples
 
@@ -70,7 +70,7 @@ def spread(weights, seconds):
     return [b-a for a,b in zip(cuts,cuts[1:])]
 
 
-def build():
+def build(geometry=None):
     network = json.loads((NUS/'network.json').read_bytes())
     with LINKS.open() as f:
         links = list(csv.DictReader(f))
@@ -83,13 +83,31 @@ def build():
                   holidays=calendar, stops=network['stops'], routes={},
                   links={r['nus_stop']:r['lta_stop'] for r in links if r['lta_stop']},
                   basis='Modelled campus intervals, not measured road times', observed=network['observed'])
-    scale, samples = calibration(network)
+    distances={r['service']:[distance(a,b) for a,b in zip(r['calls'],r['calls'][1:])] for r in network['routes']}
+    scale, samples = calibration(network,distances)
+    weights_by_service = {k:[max(35,round(m*scale)) for m in metres] for k,metres in distances.items()}
+    if geometry is not None:
+        from tools.nus_geometry import verify
+        verify(geometry,network)
+        result['geometrySourceSHA256']=geometry['sourceSHA256']
+        road,usable={},{}
+        for name,line in geometry['routes'].items():
+            # Unresolved repeated passes are display-only. Never calibrate
+            # road speeds from chord lengths, or use a guessed loop occurrence.
+            mm=line['chainMM']
+            road[name]=[(b-a)/1000 for a,b in zip(mm,mm[1:])]
+            usable[name]=[not set(line['codes'][i:i+2]).intersection(line['review']) for i in range(len(mm)-1)]
+        road_scale,_=calibration(network,road,usable)
+        for name,metres in road.items():
+            for i,m in enumerate(metres):
+                if usable[name][i]:
+                    weights_by_service[name][i]=max(35,round(m*road_scale))
     for route in network['routes']:
         name = route['service']
         poster = json.loads((NUS/'headways'/f'{name}.json').read_bytes())
         audit_poster(poster,route)
         visits = view['patterns'][name]
-        weights = [max(35,round(distance(a,b)*scale)) for a,b in zip(route['calls'],route['calls'][1:])]
+        weights = weights_by_service[name]
         # Shrink sparse same-pattern observations toward two equivalent prior
         # passes. Do not pool different roads or learn terminal layovers.
         for i in range(1,len(weights)-1):
@@ -128,6 +146,9 @@ def build():
                                      low,high] for i,(a,b,low,high) in enumerate(rows)]
         result['routes'][name] = dict(stops=[v['stop'][4:] for v in visits], codes=[v['code'] for v in visits],
             seconds=weights, bands=windows, departures=exact, effective={k:int(v.replace('-','')) for k,v in poster.get('effectiveFrom',{}).items()})
+        if geometry is not None:
+            line=geometry['routes'][name]
+            result['routes'][name]['shape']={key:line[key] for key in ['pointsE7','chainMM','review']}
     return canonical(result)
 
 
@@ -135,6 +156,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check-mom',action='store_true')
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--geometry-candidate',type=Path,help='Local preview only. Never part of automatic releases.')
     args = parser.parse_args()
     if args.check_mom:
         reviewed=json.loads(HOLIDAYS.read_bytes())
@@ -149,7 +171,8 @@ if __name__ == '__main__':
                 raise
             require(candidate==reviewed.get(str(y)),f'Review MOM {y}: {candidate}')
     if args.output:
-        data=build()
+        data=build(json.loads(args.geometry_candidate.read_bytes()) if args.geometry_candidate else None)
         with args.output.open('xb') as f:
             f.write(data)
-        print('nus-v1-'+hashlib.sha256(data).hexdigest())
+        prefix='local-preview-' if args.geometry_candidate else 'nus-v1-'
+        print(prefix+hashlib.sha256(data).hexdigest())
