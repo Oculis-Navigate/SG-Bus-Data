@@ -17,6 +17,12 @@ DAYS = {'Mon - Fri': 'weekday', 'Sat': 'saturday', 'Sun & Pub Holidays': 'holida
 SIZES = {'Blue': 13, 'Red': 13, 'Green': 8, 'Brown': 13, 'Grey': 10}
 
 
+# Reviewed display joins, not pedestrian transfers. Exact identities and per-pair
+# displacement bounds prevent unrelated opposite-side pins inheriting an exception.
+OFFSETS = {'nie-2': ('27219', 110), 'spms': ('27241', 105),
+           'hall-11': ('27199', 150), 'adm': ('27061', 75)}
+
+
 def identities():
     with (ROOT / 'interchanges/ntu-lta.csv').open(newline='') as stream:
         rows = list(csv.DictReader(stream))
@@ -31,6 +37,32 @@ def identities():
 def clock(text):
     require(re.fullmatch(r'(?:[01][0-9]|2[0-3])[0-5][0-9]', text), 'clock')
     return int(text[:2]) * 60 + int(text[2:])
+
+
+def validate_grey(days):
+    require(isinstance(days, list) and 0 < len(days) <= 366, 'missing or oversized Grey calendar')
+    previous = 0
+    for date, start, end in days:
+        require(all(type(x) is int for x in (date, start, end)) and previous < date and
+                20000101 <= date <= 21991231 and 0 <= start < end <= 1440, 'invalid Grey window')
+        datetime.datetime.strptime(str(date), '%Y%m%d')
+        previous = date
+    return days
+
+
+def grey_calendar(source):
+    def minute(value):
+        require(re.fullmatch(r'[0-9]{2}:[0-9]{2}', value), 'Grey clock')
+        return clock(value.replace(':', ''))
+
+    result = {}
+    for dates, start, end in source['windows']:
+        for token in dates.split(','):
+            day = token.strip()
+            require(re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', day) and day not in result, 'duplicate or invalid Grey date')
+            result[day] = [int(day.replace('-', '')), minute(start), 1440 if end == '24:00' else minute(end)]
+    require(sorted(source['dates']) == sorted(result), 'Grey calendar sources disagree')
+    return validate_grey(sorted(result.values()))
 
 
 def label(text):
@@ -132,22 +164,31 @@ def validate(source, lookup):
 def build(source, directory=None):
     lookup = identities()
     validate(source, lookup)
-    links = {r['id']:r['lta'] for r in lookup.values() if r['review']=='display'}
+    links = {r['id']:r['lta'] for r in lookup.values() if r['review'] in ('display', 'offset')}
+    require({r['id']:r['lta'] for r in lookup.values() if r['review']=='offset'} ==
+            {key:pair[0] for key,pair in OFFSETS.items()}, 'review offset associations')
+    separate = {r['id']:r['lta'] for r in lookup.values() if r['review']=='separate'}
+    require(separate == {'lwn':'27211'} and '27211' not in links.values(), 'library boarding points')
+    grey = validate_grey(json.loads((NTU/'grey.json').read_bytes()))
     require(len(set(links.values())) == len(links), 'duplicate public association')
     if directory:
         _, lta = load_release(directory, TAG)
         positions = {s['BusStopCode']:[s['Latitude'],s['Longitude']] for s in lta['stops']}
         served = {c['BusStopCode'] for c in lta['calls']}
-        for key, code in links.items():
+        names = {s['BusStopCode']:s['Description'] for s in lta['stops']}
+        for key, code in {**links, **separate}.items():
             s = source['stops'][key]
-            require(code in served and math.dist(positions[code],[s['lat'],s['lon']])*111200 < 40, 'public stop moved')
+            limit = OFFSETS[key][1] if key in OFFSETS else 60 if key in separate else 40
+            if key in OFFSETS or key in separate:
+                require(names.get(code) == s['name'], 'review public name')
+            require(code in served and math.dist(positions[code],[s['lat'],s['lon']])*111200 < limit, 'public stop moved')
     calendar = json.loads((ROOT/'calendars/singapore.json').read_bytes())
     holidays = {}
     for year, values in calendar.items():
         dates = values['dates'] + values['observed']
         require(len(set(dates)) == len(dates) >= 11 and all(datetime.datetime.strptime(str(d),'%Y%m%d').year == int(year) for d in dates), 'holiday calendar')
         holidays[year] = sorted(dates)
-    data = canonical(dict(schema=1, provider='NTU', ltaTag=TAG, links=links, holidays=holidays,
+    data = canonical(dict(schema=1, provider='NTU', ltaTag=TAG, links=links, holidays=holidays, grey=grey, separate=separate,
                           attribution='NTU Singapore: NTU Omnibus and Campus Bus Shuttle; MOM Singapore public holidays; LTA DataMall stop identifiers (Singapore Open Data Licence 1.0)', **source))
     require(len(data) <= 262144, 'oversized pack')
     return data
@@ -156,12 +197,20 @@ def build(source, directory=None):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--source', type=Path, help='fresh projection from ntu_source.cjs')
+    cli.add_argument('--calendar', type=Path, help='check Grey only against a fresh projection')
     cli.add_argument('--lta', type=Path)
     cli.add_argument('--output', type=Path)
     args = cli.parse_args()
     reviewed = json.loads((NTU/'network.json').read_bytes())
+    if args.calendar or args.source:
+        projection = json.loads((args.source or args.calendar).read_bytes())
+        days = grey_calendar(projection['grey'])
+        if days != json.loads((NTU/'grey.json').read_bytes()):
+            print('Proposed Singapore dates and minute ranges:', json.dumps(days))
+            raise SystemExit('Grey service changed; review providers/ntu/grey.json')
+        print('Verified Grey service dates:', len(days))
     if args.source:
-        candidate = import_source(json.loads(args.source.read_bytes()))
+        candidate = import_source(projection)
         validate(candidate, identities())
         if candidate != reviewed:
             raise SystemExit('NTU source changed; review before replacing the snapshot')

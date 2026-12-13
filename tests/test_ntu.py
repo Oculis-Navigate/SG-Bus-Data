@@ -1,6 +1,6 @@
 import json
 import unittest
-from tools.ntu import NTU, build, schedule
+from tools.ntu import NTU, build, schedule, grey_calendar
 
 
 class Omnibus(unittest.TestCase):
@@ -14,9 +14,25 @@ class Omnibus(unittest.TestCase):
         self.assertEqual(value['links']['pioneer-b'], '22529')
         self.assertNotIn('opp-hall-2', value['links'])
         self.assertNotIn('lwn', value['links'])
+        self.assertEqual(value['separate'], {'lwn':'27211'})
+        self.assertEqual(len(value['links']), 14)
+        self.assertEqual([value['links'][k] for k in ['nie-2','spms','hall-11','adm']], ['27219','27241','27199','27061'])
+        self.assertNotIn('opp-hall-11', value['links'])
+        self.assertNotIn('opp-spms', value['links'])
         self.assertEqual(value['routes']['Brown']['first'][9:11], [471,471])
         self.assertIn(20260810, value['holidays']['2026'])
         self.assertEqual(build(self.data), build(self.data))
+
+    def test_grey_requires_matching_explicit_dates(self):
+        dates = ['2027-04-26','2027-04-27']
+        row = [', '.join(dates), '08:00', '14:30']
+        self.assertEqual(grey_calendar(dict(dates=dates[::-1], windows=[row])),
+                         [[20270426,480,870],[20270427,480,870]])
+        for days, windows in [([], []), (dates[:1], [row]), (dates,[row,row]), (dates*2,[row]),
+                              (dates,[[row[0],'17:00','08:00']]), (dates,[[row[0],'08:60','14:00']]),
+                              (['2027-02-29'],[['2027-02-29','08:00','13:00']])]:
+            with self.assertRaises(ValueError):
+                grey_calendar(dict(dates=days, windows=windows))
 
     def test_fail_closed(self):
         for change in (lambda r:r['Green']['pointsE6'].reverse(), lambda r:r['Grey']['bands'].update(holiday=[]),
