@@ -14,3 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m tools.nus_calendar
+      - name: Compare national holidays with MOM iCalendar
+        if: ${{ !cancelled() }}
+        run: python3 -m tools.campus_pack --check-mom

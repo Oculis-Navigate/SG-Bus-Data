@@ -1,0 +1,38 @@
+name: Build NUS reference
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a reviewed NUS pack (never replaces LTA latest)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - run: python3 -m tools.nus_calendar
+      - run: python3 -m tools.campus_pack --check-mom --output NUS.json
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main' && vars.ALLOW_NUS_RELEASE == 'true'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: dataset-production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m tools.campus_pack --output NUS.json
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag="nus-v1-$(sha256sum NUS.json | cut -d' ' -f1)"
+          gh release create "$tag" NUS.json --target "$GITHUB_SHA" --prerelease --latest=false --title "NUS reference ${tag:7:12}" --notes 'Shuttle reference and modelled running times. Not a live feed. See providers/nus for provenance.'
