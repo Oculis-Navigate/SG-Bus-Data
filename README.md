@@ -1,5 +1,9 @@
 # SG-Bus-Data
 
+### Passenger provider envelope v1
+
+New release notes start with `oculis-provider-v1:` followed by one line of JSON from `python3 -m tools.provider <id> <output-directory>`. This additive contract keeps the exact asset counts, SHA-256 tag preimages and independent validation/publication gates intact (including the LTA Worker and pinned Journey consumers). Older releases need no republishing. `id`, `asset`, `bytes` and `tag` bind the network entry point; LTA's entry point in turn verifies its archive. `arrivals` describes the adapter's query scope, not a live endpoint. `capabilities` indicates possible fields, never guaranteed availability at a particular stop. Names and capabilities do not grant transport permissions, boarding equivalence or routing eligibility. Keep the attribution and limitations after the envelope.
+
 [NTU Omnibus reference](providers/ntu/README.md) — five Bus patterns, regular timetable bands and reviewed public display links. Independent of Journey.
 
 Versioned Singapore bus reference data for Oculis Bus and SG-Journey-Data. [Latest LTA catalogue](https://github.com/Oculis-Navigate/SG-Bus-Data/releases/latest). [NUS reference and route geometry](providers/nus/README.md) uses a separate `nus-v1-` release channel.

@@ -60,4 +60,5 @@ jobs:
           gh release download "$(python3 -c 'from tools.ntu import TAG; print(TAG)')" -p 'lta-*' -D "$RUNNER_TEMP/public"
           python3 -m tools.ntu --lta "$RUNNER_TEMP/public" --output NTU.json
           echo "$EXPECTED  NTU.json" | sha256sum --check
-          gh release create "ntu-v1-$EXPECTED" NTU.json --target "$GITHUB_SHA" --prerelease --latest=false --title "NTU reference ${EXPECTED:0:12}" --notes 'NTU Omnibus routes and NTU campus timetable. Grey uses explicit Omnibus dates only. Shared display identities do not establish transfers. See providers/ntu for provenance.'
+          envelope=$(python3 -m tools.provider ntu .)
+          gh release create "ntu-v1-$EXPECTED" NTU.json --target "$GITHUB_SHA" --prerelease --latest=false --title "NTU reference ${EXPECTED:0:12}" --notes "$envelope"$'\n\n''NTU Omnibus routes and NTU campus timetable. Grey uses explicit Omnibus dates only. Shared display identities do not establish transfers. See providers/ntu for provenance.'
