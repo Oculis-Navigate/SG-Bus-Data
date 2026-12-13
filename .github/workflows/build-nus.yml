@@ -35,4 +35,5 @@ jobs:
         run: |
           set -eu
           tag="nus-v1-$(sha256sum NUS.json | cut -d' ' -f1)"
-          gh release create "$tag" NUS.json --target "$GITHUB_SHA" --prerelease --latest=false --title "NUS reference ${tag:7:12}" --notes 'Shuttle reference and modelled running times. Not a live feed. See providers/nus for provenance.'
+          envelope=$(python3 -m tools.provider nus .)
+          gh release create "$tag" NUS.json --target "$GITHUB_SHA" --prerelease --latest=false --title "NUS reference ${tag:7:12}" --notes "$envelope"$'\n\n''Shuttle reference and modelled running times. Not a live feed. See providers/nus for provenance.'
