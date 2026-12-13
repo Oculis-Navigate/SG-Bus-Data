@@ -71,6 +71,10 @@ def spread(weights, seconds):
 
 
 def build(geometry=None):
+    # Normal releases always load the reviewed source. Preview overrides still
+    # have to pass the same network, direction and projection checks.
+    if geometry is None:
+        geometry = json.loads((NUS/'geometry.json').read_bytes())
     network = json.loads((NUS/'network.json').read_bytes())
     with LINKS.open() as f:
         links = list(csv.DictReader(f))
@@ -86,22 +90,21 @@ def build(geometry=None):
     distances={r['service']:[distance(a,b) for a,b in zip(r['calls'],r['calls'][1:])] for r in network['routes']}
     scale, samples = calibration(network,distances)
     weights_by_service = {k:[max(35,round(m*scale)) for m in metres] for k,metres in distances.items()}
-    if geometry is not None:
-        from tools.nus_geometry import verify
-        verify(geometry,network)
-        result['geometrySourceSHA256']=geometry['sourceSHA256']
-        road,usable={},{}
-        for name,line in geometry['routes'].items():
-            # Unresolved repeated passes are display-only. Never calibrate
-            # road speeds from chord lengths, or use a guessed loop occurrence.
-            mm=line['chainMM']
-            road[name]=[(b-a)/1000 for a,b in zip(mm,mm[1:])]
-            usable[name]=[not set(line['codes'][i:i+2]).intersection(line['review']) for i in range(len(mm)-1)]
-        road_scale,_=calibration(network,road,usable)
-        for name,metres in road.items():
-            for i,m in enumerate(metres):
-                if usable[name][i]:
-                    weights_by_service[name][i]=max(35,round(m*road_scale))
+    from tools.nus_geometry import verify
+    verify(geometry,network)
+    result['geometrySourceSHA256']=geometry['sourceSHA256']
+    road,usable={},{}
+    for name,line in geometry['routes'].items():
+        # Unresolved repeated passes are display-only. Never calibrate
+        # road speeds from chord lengths, or use a guessed loop occurrence.
+        mm=line['chainMM']
+        road[name]=[(b-a)/1000 for a,b in zip(mm,mm[1:])]
+        usable[name]=[not set(line['codes'][i:i+2]).intersection(line['review']) for i in range(len(mm)-1)]
+    road_scale,_=calibration(network,road,usable)
+    for name,metres in road.items():
+        for i,m in enumerate(metres):
+            if usable[name][i]:
+                weights_by_service[name][i]=max(35,round(m*road_scale))
     for route in network['routes']:
         name = route['service']
         poster = json.loads((NUS/'headways'/f'{name}.json').read_bytes())
@@ -146,9 +149,8 @@ def build(geometry=None):
                                      low,high] for i,(a,b,low,high) in enumerate(rows)]
         result['routes'][name] = dict(stops=[v['stop'][4:] for v in visits], codes=[v['code'] for v in visits],
             seconds=weights, bands=windows, departures=exact, effective={k:int(v.replace('-','')) for k,v in poster.get('effectiveFrom',{}).items()})
-        if geometry is not None:
-            line=geometry['routes'][name]
-            result['routes'][name]['shape']={key:line[key] for key in ['pointsE7','chainMM','review']}
+        line=geometry['routes'][name]
+        result['routes'][name]['shape']={key:line[key] for key in ['pointsE7','chainMM','review']}
     return canonical(result)
 
 

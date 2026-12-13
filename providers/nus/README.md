@@ -1,6 +1,8 @@
 # NUS internal shuttles
 
-## Oculis v1 candidate
+## Oculis v1 reference
+
+[Reviewed NUS Campus Map geometry](GEOMETRY.md) is included for all eight services. Each release rechecks the ordered stops, direction and cumulative distances. Ambiguous calls retain fallback timing weights.
 
 Run `python3 -m unittest discover -s tests` and `python3 -m tools.campus_pack --check-mom --output /new/path/NUS.json` from the repository root. The file is canonical UTF-8; its SHA-256 gives the immutable `nus-v1-<hash>` tag. The manual workflow requires main, an explicit publish input, the dataset-production environment and `ALLOW_NUS_RELEASE=true`. It uses a prerelease to keep LTA as the only GitHub latest channel. Never replace the contents of an existing tag. On correction publish a new reviewed generation. The v1 native reader requires the original stop IDs, links and ordered call codes; network changes need a compatibility review.
 

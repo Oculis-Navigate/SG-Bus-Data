@@ -2,7 +2,7 @@
 
 [NTU Omnibus reference](providers/ntu/README.md) — five Bus patterns, regular timetable bands and reviewed public display links. Independent of Journey.
 
-Versioned Singapore bus reference data for Oculis Bus and SG-Journey-Data. [Latest LTA catalogue](https://github.com/Oculis-Navigate/SG-Bus-Data/releases/latest). **[NUS offline preview](providers/nus/README.md) for review only.**
+Versioned Singapore bus reference data for Oculis Bus and SG-Journey-Data. [Latest LTA catalogue](https://github.com/Oculis-Navigate/SG-Bus-Data/releases/latest). [NUS reference and route geometry](providers/nus/README.md) uses a separate `nus-v1-` release channel.
 
 Contains information from [LTA DataMall](https://datamall.lta.gov.sg/content/datamall/en/dynamic-data.html) Bus Stops, Bus Routes and Bus Services under the [Singapore Open Data Licence 1.0](https://data.gov.sg/open-data-licence). See each release manifest for the oldest source acquisition time. This is not an official timetable or live arrival feed.
 

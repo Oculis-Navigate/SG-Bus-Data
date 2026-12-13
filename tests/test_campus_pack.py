@@ -4,6 +4,20 @@ from tools.campus_pack import build, spread
 
 
 class CampusPack(unittest.TestCase):
+    def test_release_includes_reviewed_campus_map(self):
+        pack = json.loads(build())
+        self.assertEqual(pack['geometrySourceSHA256'], '4e90f15d4134f19779809ce3b7ba9dccdc22974e4fa748086a648a4e41305ee9')
+        vertices = eligible = 0
+        for route in pack['routes'].values():
+            shape = route['shape']
+            vertices += len(shape['pointsE7'])
+            self.assertEqual(len(shape['chainMM']), len(route['codes']))
+            eligible += sum(not set(pair).intersection(shape['review'])
+                            for pair in zip(route['codes'], route['codes'][1:]))
+        self.assertEqual(vertices, 3296)
+        self.assertEqual(eligible, 77)
+        self.assertIn('UTOWN', pack['routes']['D2']['shape']['review'])
+
     def test_reproducible_calendar_and_operating_rules(self):
         data = build()
         self.assertEqual(data, build())
