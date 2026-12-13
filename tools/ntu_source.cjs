@@ -5,25 +5,35 @@ const fs = require('node:fs');
 const origin = 'https://apps.ntu.edu.sg';
 const schedule = 'https://www.ntu.edu.sg/about-us/visiting-ntu/internal-campus-shuttle';
 async function collect(browser) {
-  const page = await browser.newPage({viewport:{width:430,height:900}});
-  page.setDefaultTimeout(25000);
+  const page = await browser.newPage({viewport:{width:430,height:900}, timezoneId:'Asia/Singapore',locale:'en-SG'});
+  page.setDefaultTimeout(45000);
+  page.on('response',r=>{
+    const url=new URL(r.url());
+    if(url.origin===origin && (r.status()>=400 || url.pathname.endsWith('/DataActionGetPickupCheckPoints'))) {
+      console.log('Omnibus',r.request().resourceType(),r.status());
+    }
+  });
   const capture = () => page.waitForResponse(async r=>new URL(r.url()).origin===origin &&
     new URL(r.url()).pathname.endsWith('/DataActionGetPickupCheckPoints') && r.status()===200 &&
     (await r.json()).data?.PickupPoints?.PickupPointResult?.Pickuppoint?.List?.length>0);
   const routes={};
   for(const colour of ['Blue','Red','Green','Brown','Grey']) {
-    const ready=capture();
-    if(colour==='Blue') {
-      await page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'});
-      await page.getByText('Close',{exact:true}).first().click();
-    } else await page.getByText(colour,{exact:true}).first().click();
-    const {CheckPoint,PickupPoints}=(await (await ready).json()).data;
+    console.log('Reading',colour);
+    const [response]=await Promise.all([capture(),(async()=>{
+      if(colour==='Blue') {
+        const landing=await page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'});
+        console.log('Landing',landing.status());
+        await page.getByText('Close',{exact:true}).first().click();
+      } else await page.getByText(colour,{exact:true}).first().click();
+    })()]);
+    const {CheckPoint,PickupPoints}=(await response.json()).data;
     const stops=PickupPoints.PickupPointResult.Pickuppoint.List.map(p=>[p.Busstopcode,p.Pickupname,+p.Lat,+p.Lng]);
     const points=CheckPoint.CheckPointResult.CheckPoint.List.map(p=>[Math.round(+p.Latitude*1e6),Math.round(+p.Longitude*1e6)]);
     if (!points.length || !stops.length) throw Error('incomplete '+colour);
     routes[colour]={stops,points};
     await page.waitForTimeout(1800);
   }
+  console.log('Reading published timetable');
   const res=await page.goto(schedule,{waitUntil:'domcontentloaded'});
   if(!res.ok()) throw Error('schedule unavailable');
   const tables=await page.evaluate(()=>{
