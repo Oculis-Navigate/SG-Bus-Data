@@ -1,0 +1,16 @@
+name: Check NUS academic dates
+on:
+  schedule:
+    - cron: '17 1 5 1,4,7,10 *' # 09:17 Singapore time on the 5th
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 -m tools.nus_calendar

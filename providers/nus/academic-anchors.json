@@ -1,0 +1,7 @@
+{
+  "source": "https://github.com/nusmodifications/nusmods/blob/f08903faecbc45eda928958c5c45426772b4b72d/packages/nusmods-academic-calendar/academic-calendar.json",
+  "starts": {
+    "2025/2026": ["2025-08-11", "2026-01-12", "2026-05-11", "2026-06-22"],
+    "2026/2027": ["2026-08-10", "2027-01-11", "2027-05-10", "2027-06-21"]
+  }
+}
