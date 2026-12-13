@@ -22,13 +22,25 @@ async function collect(browser) {
   });
   // Reuse the public Blue screen action in this ephemeral anonymous context.
   // It does not depend on third-party map rendering or optional notice overlays.
-  const [initial]=await Promise.all([capture(),page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'})]);
+  const screen = name => page.waitForResponse(r=>new URL(r.url()).origin===origin &&
+    new URL(r.url()).pathname.endsWith('/'+name) && r.status()===200);
+  const [initial,inventory,notices]=await Promise.all([
+    capture(),screen('DataActionGetRoutesList'),screen('DataActionGetAnnoucement'),
+    page.goto(origin+'/NTUOmnibus/',{waitUntil:'domcontentloaded'})
+  ]);
+  const colours=(await inventory.json()).data.RouteList.List.map(item=>item.Route).sort();
+  if(colours.join('|')!=='Blue|Brown|Green|Grey|Red') throw Error('review route inventory');
+  const announcements=(await notices.json()).data.AnnoucementList.Announcement.List;
+  if(!Array.isArray(announcements) || announcements.length) {
+    console.error('Review NTU Omnibus announcements before refreshing');
+    throw Error('unreviewed announcement');
+  }
   const action=initial.request();
   const body=action.postDataJSON();
   if(body.screenData.variables.RouteId!=='Blue' || new URL(action.url()).origin!==origin) throw Error('default route changed');
   const headers={'content-type':'application/json; charset=UTF-8','x-csrftoken':await action.headerValue('x-csrftoken') || ''};
   const routes={};
-  for(const colour of ['Blue','Red','Green','Brown','Grey']) {
+  for(const colour of colours) {
     console.log('Reading',colour);
     body.screenData.variables.RouteId=colour;
     const response=colour==='Blue' ? initial : await page.request.post(action.url(),{
@@ -37,6 +49,8 @@ async function collect(browser) {
     const {CheckPoint,PickupPoints}=(await response.json()).data;
     const stops=PickupPoints.PickupPointResult.Pickuppoint.List.map(p=>[p.Busstopcode,p.Pickupname,+p.Lat,+p.Lng]);
     const points=CheckPoint.CheckPointResult.CheckPoint.List.map(p=>[Math.round(+p.Latitude*1e6),Math.round(+p.Longitude*1e6)]);
+    // Pickup row Routeid is a placeholder (0); compare the entire ordered
+    // pattern, coordinates and road vertices downstream instead.
     if (!points.length || !stops.length) throw Error('incomplete '+colour);
     routes[colour]={stops,points};
     await page.waitForTimeout(1800);
