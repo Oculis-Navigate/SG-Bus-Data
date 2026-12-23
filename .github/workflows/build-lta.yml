@@ -1,5 +1,7 @@
 name: Build LTA bus catalogue
 on:
+  schedule:
+    - cron: '16 19 * * 2,5' # Wed/Sat 03:16 Singapore; read-only
   workflow_dispatch:
     inputs:
       publish:
@@ -26,8 +28,17 @@ jobs:
           trap 'rm -rf "$RUNNER_TEMP/lta-release"' EXIT
           python3 -m unittest discover -s tests -p 'test_lta.py' -v
           python3 -m tools.lta --output "$RUNNER_TEMP/lta-release"
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            python3 -m unittest discover -s tests -p 'test_lta_watch.py' -v
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+            [[ "$tag" =~ ^lta-v1-[0-9a-f]{64}$ ]]
+            gh release download "$tag" --pattern lta-manifest.json -O "$RUNNER_TEMP/published.json"
+            python3 -m tools.lta_watch "$tag" "$RUNNER_TEMP/published.json" "$RUNNER_TEMP/lta-release"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
   publish:
-    if: github.ref == 'refs/heads/main' && inputs.publish && vars.ALLOW_LTA_RELEASE == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish && vars.ALLOW_LTA_RELEASE == 'true'
     environment: dataset-production
     runs-on: ubuntu-24.04
     timeout-minutes: 12

@@ -10,6 +10,10 @@ Versioned Singapore bus reference data for Oculis Bus and SG-Journey-Data. [Late
 
 Contains information from [LTA DataMall](https://datamall.lta.gov.sg/content/datamall/en/dynamic-data.html) Bus Stops, Bus Routes and Bus Services under the [Singapore Open Data Licence 1.0](https://data.gov.sg/open-data-licence). See each release manifest for the oldest source acquisition time. This is not an official timetable or live arrival feed.
 
+## Maintenance
+
+The [Journey maintenance inbox](https://github.com/Oculis-Navigate/SG-Journey-Data/blob/main/MAINTENANCE.md) checks scheduled LTA, NTU and NUS runs and published catalogue age. The separate [Bus heartbeat](.github/workflows/watch-inbox.yml) alerts in Bus if no successful scheduled Journey inbox run is verified for 18 hours. Enable after the first scheduled inbox run. Set `DATASET_MAINTAINER` (login or `Oculis-Navigate/team`, without `@`) or verify the existing dataset-admins team. Manual heartbeat dispatch is read-only. Confirm actual delivery and external monitoring of simultaneous schedule outages.
+
 ## Responsibilities
 
 - `tools/lta.py`: acquire, validate and package LTA stops, ordered calls and service profiles for both Bus and Journey. [Independent LTA release contract and rollout](providers/lta/README.md).
@@ -23,4 +27,4 @@ Bus will consume the static dataset independently. Journey must pin a compatible
 
 Use a topic branch and pull request. Cite a source and effective dates for each change. Review upstream changes before accepting them. Do not commit credentials, captures, raw vehicle observations, provider responses, unlicensed posters or generated releases.
 
-CI runs the `test` check. The [LTA workflow](.github/workflows/build-lta.yml) is manual only. Publication requires `main`, `publish=true`, repository variable `ALLOW_LTA_RELEASE=true` and the protected `dataset-production` environment. Reserve stable latest for `lta-v1-*`; any future NUS releases must use an independent channel (`--prerelease --latest=false`). No Journey release, graph or credentials are needed to build LTA.
+CI runs the `test` check. The [LTA workflow](.github/workflows/build-lta.yml) includes Wed/Sat [read-only comparisons](providers/lta/README.md#read-only-freshness-check). Publication requires `main`, `publish=true`, repository variable `ALLOW_LTA_RELEASE=true` and the protected `dataset-production` environment. Reserve stable latest for `lta-v1-*`; any future NUS releases must use an independent channel (`--prerelease --latest=false`). No Journey release, graph or credentials are needed to build LTA.
