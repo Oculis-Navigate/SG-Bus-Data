@@ -24,6 +24,12 @@ Stable latest is **only** `lta-v1-<lowercase SHA256 of lta-manifest.json>`. Exac
 
 `bus-routing-v1` uses sorted length-prefixed UTF-8 records over stop identities and coordinates, route occurrences, distances, clocks, endpoints and frequency bands. Binary64 numbers use normalized zero and big-endian hex. Time of acquisition, text labels and road names are not routing facts. Both consumers recompute this fingerprint; neither needs to import this repository. New routing facts require a compatible Journey graph for **routing**, not for **Bus publication**. Keep NUS separately versioned with its own discovery, never stable latest.
 
+## Read-only freshness check
+
+Once merged, the Wednesday/Saturday 03:16 Singapore `build-lta.yml` runs acquire once, pin the stable tag, verify its manifest digest and compare **uncompressed** projection and routing identities. A routing change, a display change, or an oldest page ≥7 days makes the scheduled check fail for attention. Publication remains manual and protected. A reacquisition alone is not content drift. Reproduce with `python3 -m tools.lta_watch "$published_tag" "$published_manifest" "$preview_directory"`.
+
+22 Dec 2026 preview vs stable `lta-v1-c6f2143c…`: 67 broker pages, 5,212 stops unchanged, 26,978→26,950 calls, 805→803 profiles. Only GAS **382** directions 1 and 2 (14 calls each) absent; 382A/G/W remain. No changes to retained projected rows. This is a source difference, not an announcement of service cancellation. Verify it again at release. New `bus-routing-v1:88622996dd759a5947718d0093b20dd5f90c34576aa8342a2ad0629dd88c4c96` requires a matching Journey generation for routing. The preview is **not** a public pin.
+
 ## Publication and activation
 
 1. Review LTA DataMall redistribution, attribution and [Singapore Open Data Licence](https://data.gov.sg/open-data-licence) applicability. Protect `main`, `dataset-production` (main only, required approvals) and immutable releases/tags. No public release is implied by the source changes.
