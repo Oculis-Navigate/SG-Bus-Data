@@ -1,0 +1,59 @@
+name: Check dataset maintenance inbox
+on:
+  schedule:
+    - cron: '53 2 * * *' # 10:53 Singapore, independent of the Journey scheduler
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: dataset-inbox-heartbeat
+  cancel-in-progress: false
+jobs:
+  heartbeat:
+    if: github.repository == 'Oculis-Navigate/SG-Bus-Data' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      issues: write
+    steps:
+      - name: Require recent successful scheduled delivery, not a manual preview
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api 'repos/Oculis-Navigate/SG-Journey-Data/actions/workflows/watch-maintenance.yml/runs?branch=main&event=schedule&per_page=10' |
+            jq -e 'any(.workflow_runs[]; .event == "schedule" and .head_branch == "main" and .conclusion == "success" and (now - (.created_at | fromdateiso8601) | . >= 0 and . < 64800))'
+      - name: Notify on a gap or verified recovery (manual dispatch is read only)
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEALTH: ${{ steps.check.outcome }}
+          OWNER: ${{ vars.DATASET_MAINTAINER || 'Oculis-Navigate/dataset-admins' }}
+        run: |
+          set -euo pipefail
+          path="repos/$GITHUB_REPOSITORY/issues"
+          title='Dataset maintenance inbox: missed heartbeat'
+          found=$(gh api --paginate "$path?state=open&creator=github-actions%5Bbot%5D&per_page=100" |
+            jq -sr --arg title "$title" '[.[][] | select(.title==$title and (has("pull_request")|not))] | .[0].number // empty')
+          link='https://github.com/Oculis-Navigate/SG-Journey-Data/actions/workflows/watch-maintenance.yml'
+          marker='<!-- inbox:missing -->'
+          message="No successful scheduled [inbox run]($link) verified within 18 hours. Check Actions, permissions and API availability. Review all three repositories for the gap."
+          if [[ "$HEALTH" == success ]]; then
+            [[ -n "$found" ]] || exit 0
+            marker='<!-- inbox:current -->'
+            message="A recent scheduled [inbox run]($link) succeeded. Verify outstanding work before closing."
+          fi
+          prefix=''
+          if [[ "$OWNER" =~ ^(Oculis-Navigate/)?[A-Za-z0-9][A-Za-z0-9-]{0,99}$ ]]; then prefix="@$OWNER "; fi
+          body="$marker
+          $prefix$message [Heartbeat log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          if [[ -z "$found" ]]; then
+            gh api -X POST "$path" -f title="$title" -f body="$body" --silent
+          else
+            [[ "$found" =~ ^[0-9]+$ ]] || exit 1
+            last=$(gh api --paginate "$path/$found/comments?per_page=100" |
+              jq -sr '[.[][] | select(.user.login=="github-actions[bot]" and (.body | startswith("<!-- inbox:"))) | .body | split("\n")[0]] | last // "<!-- inbox:missing -->"')
+            if [[ "$last" != "$marker" ]]; then
+              gh api -X POST "$path/$found/comments" -f body="$body" --silent
+            fi
+          fi
