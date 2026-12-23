@@ -1,6 +1,6 @@
 import json
 import unittest
-from tools.ntu import NTU, build, schedule, grey_calendar
+from tools.ntu import NTU, build, schedule, grey_calendar, verify_calendar, adjustments
 
 
 class Omnibus(unittest.TestCase):
@@ -22,6 +22,51 @@ class Omnibus(unittest.TestCase):
         self.assertEqual(value['routes']['Brown']['first'][9:11], [471,471])
         self.assertIn(20260810, value['holidays']['2026'])
         self.assertEqual(build(self.data), build(self.data))
+
+    def test_dated_service_overrides_do_not_replace_the_recurring_calendar(self):
+        pack = json.loads(build(self.data))
+        days = pack['datedBands']
+        self.assertEqual(pack['schema'], 2)
+        self.assertEqual(len(days), 13)
+        self.assertEqual(days['20261222']['Blue'][1], [480, 720, 7, 9])
+        for date in ['20261224','20261225','20261226','20261227','20261231','20270101']:
+            self.assertEqual(days[date]['Green'], [])
+            self.assertEqual(days[date]['Brown'], [[450,1380,17,20]])
+            self.assertEqual(days[date]['Red'], [[480,1380,11,13]])
+        self.assertNotIn('20270102', days)
+        self.assertEqual(set(days['20270103']), {'Brown', 'Red', 'Green'})
+        self.assertNotIn(20261224, pack['holidays']['2026'])
+        self.assertEqual(pack['routes'], self.data['routes'])
+
+    def test_dormant_grey_and_notice_tables_are_checked_together(self):
+        change, _ = adjustments()
+        snap = dict(grey=dict(dormant=True, windows=[], dates=[]), tables={}, periods={}, heading=change['heading'])
+        def clock(m):
+            return f'{m//60:02}{m%60:02}'
+        for colour, route in self.data['routes'].items():
+            if colour == 'Grey':
+                continue
+            names = [self.data['stops'][k]['name'] for k in route['stops']]
+            first = [[], *[[name, clock(t)] for name, t in zip(names+names[:1],route['first'])]]
+            bands = [[]]
+            for group in change['groups']:
+                if colour in group['routes']:
+                    rows = group['routes'][colour]
+                    windows = '\n'.join(clock(a)+' - '+clock(b) for a,b,_,_ in rows)
+                    bands.append([group['label'], windows, '\n'.join(f'{lo}-{hi}' for _,_,lo,hi in rows)])
+            snap['tables'][colour.lower()] = [first, bands]
+            snap['periods'][colour.lower()] = '' if colour == 'Brown' else change['weekdayPeriod']
+        verify_calendar(snap,self.data,20261222)
+        with self.assertRaises(ValueError):
+            verify_calendar(snap,self.data,20261202)
+        for invalid in [dict(windows=[],dates=[]),dict(dormant=True,windows=[],dates=['2027-01-03'])]:
+            with self.assertRaises(ValueError):
+                verify_calendar(dict(snap,grey=invalid),self.data,20261222)
+        with self.assertRaises(ValueError):
+            verify_calendar(dict(snap,heading='unreviewed'),self.data,20261222)
+        snap['tables']['red'][1][2][2] = '14-16'
+        with self.assertRaises(ValueError):
+            verify_calendar(snap,self.data,20261222)
 
     def test_grey_requires_matching_explicit_dates(self):
         dates = ['2027-04-26','2027-04-27']

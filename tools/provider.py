@@ -18,7 +18,10 @@ def envelope(provider, root):
     if provider == 'lta':
         valid = pack.get('schemaVersion') == 1 and pack.get('provider') == provider
     else:
-        valid = pack.get('schema') == 1 and bool(pack.get('routes')) and bool(pack.get('stops'))
+        schema = 2 if provider == 'ntu' else 1
+        valid = pack.get('schema') == schema and bool(pack.get('routes')) and bool(pack.get('stops'))
+        if provider == 'ntu':
+            valid = valid and isinstance(pack.get('datedBands'), dict)
         valid = valid and (pack.get('provider') == 'NTU' if provider == 'ntu' else 'terms' in pack and 'provider' not in pack)
     if not valid:
         raise ValueError('wrong network or schema')
