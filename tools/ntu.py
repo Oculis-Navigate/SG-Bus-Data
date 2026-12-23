@@ -87,7 +87,21 @@ def validate_hours(colour, first, bands):
             first == sorted(first) and first[0] == primary[0][0] and first[-1] <= primary[-1][1], 'invalid first run')
 
 
-def schedule(colour, tables, names):
+def parse_bands(windows, headways):
+    spans = windows.splitlines()
+    require(spans and len(spans) == len(headways.splitlines()), 'unpaired frequency')
+    rows = []
+    for span, freq in zip(spans, headways.splitlines()):
+        opening, closing = (x.strip() for x in span.split('-'))
+        a, b = clock(opening), 1440 if closing == '2400' else clock(closing)
+        numbers = [int(x) for x in freq.split('-')]
+        require(1 <= len(numbers) <= 2 and 1 <= numbers[0] <= numbers[-1] <= 120, 'frequency')
+        require(a < b and (not rows or rows[-1][1] == a), 'schedule gap/overlap')
+        rows.append([a, b, numbers[0], numbers[-1]])
+    return rows
+
+
+def schedule(colour, tables, names, adjusted=None):
     if colour == 'Grey':
         return [], {}
     calls, times = tables[colour.lower()]
@@ -97,24 +111,59 @@ def schedule(colour, tables, names):
     first = [clock(row[1].removesuffix('hr')) for row in calls[1:]]
     result = {}
     for day, windows, headways in times[1:]:
-        key = DAYS[' '.join(day.split())]
+        label_key = ' '.join(day.split())
+        key = DAYS[label_key] if adjusted is None else label_key
         require(key not in result, 'duplicate day')
-        spans = windows.splitlines()
-        require(len(spans) == len(headways.splitlines()), 'unpaired frequency')
-        rows = []
-        for span, freq in zip(spans, headways.splitlines()):
-            opening, closing = (x.strip() for x in span.split('-'))
-            a, b = clock(opening), 1440 if closing == '2400' else clock(closing)
-            numbers = [int(x) for x in freq.split('-')]
-            require(1 <= len(numbers) <= 2 and 1 <= numbers[0] <= numbers[-1] <= 120, 'frequency')
-            require(a < b and (not rows or rows[-1][1] == a), 'schedule gap/overlap')
-            rows.append([a, b, numbers[0], numbers[-1]])
-        result[key] = rows
-    validate_hours(colour, first, result)
+        result[key] = parse_bands(windows, headways)
+    if adjusted is not None:
+        require(result == adjusted, f'{colour}: dated hours or frequencies changed')
+    else:
+        validate_hours(colour, first, result)
     return first, result
 
 
-def import_source(snapshot):
+def adjustments():
+    change = json.loads((NTU/'adjustments.json').read_bytes())
+    overrides = {}
+    for group in change['groups']:
+        routes = group['routes']
+        require(routes and set(routes) <= set(SIZES)-{'Grey'}, 'invalid dated routes')
+        for rows in routes.values():
+            require(rows and all(len(row) == 4 and all(type(v) is int for v in row) and
+                    0 <= row[0] < row[1] <= 1440 and 1 <= row[2] <= row[3] <= 120 for row in rows)
+                    and all(a[1] == b[0] for a, b in zip(rows, rows[1:])), 'invalid dated bands')
+        for day in group['dates']:
+            require(type(day) is int and len(str(day)) == 8 and str(day) not in overrides, 'duplicate dated service')
+            datetime.datetime.strptime(str(day), '%Y%m%d')
+            # A listed Campus Weekend Rider replaces Green, even on a Thursday.
+            overrides[str(day)] = {**routes, **({'Green': []} if 'Brown' in routes else {})}
+    return change, overrides
+
+
+def verify_calendar(snapshot, reviewed, today):
+    grey = snapshot['grey']
+    existing = validate_grey(json.loads((NTU/'grey.json').read_bytes()))
+    if grey.get('dormant') is True:
+        require(grey['windows'] == grey['dates'] == [] and existing[-1][0] < today,
+                'Grey calendar empty while service is pending or sources disagree')
+    else:
+        days = grey_calendar(grey)
+        if days != existing:
+            print('Proposed Singapore dates and minute ranges:', json.dumps(days))
+            raise ValueError('Grey service changed; review providers/ntu/grey.json')
+    change, _ = adjustments()
+    colours = set(SIZES)-{'Grey'}
+    require(snapshot['heading'] == change['heading'] and
+            snapshot['periods'] == {c.lower(): '' if c == 'Brown' else change['weekdayPeriod'] for c in colours}
+            and set(snapshot['tables']) == {c.lower() for c in colours}, 'review dated schedule scope')
+    for c in sorted(colours):
+        expected = {g['label']:g['routes'][c] for g in change['groups'] if c in g['routes']}
+        route = reviewed['routes'][c]
+        first, _ = schedule(c, snapshot['tables'], [reviewed['stops'][i]['name'] for i in route['stops']], expected)
+        require(first == route['first'], f'{c}: first run changed')
+
+
+def import_source(snapshot, reviewed=None):
     lookup = identities()
     stops, routes = {}, {}
     require(set(snapshot['routes']) == set(SIZES) and set(snapshot['tables']) == {'blue','red','green','brown'}, 'route coverage')
@@ -128,7 +177,12 @@ def import_source(snapshot):
             require(math.dist([lat, lon], [stop['lat'], stop['lon']]) * 111200 < 20, 'diverging stop coordinates')
             names.append(name)
             ids.append(key)
-        first, bands = schedule(colour, snapshot['tables'], names)
+        if reviewed is None:
+            first, bands = schedule(colour, snapshot['tables'], names)
+        else:
+            # Temporary tables are verified independently. Don't persist vacation
+            # headways as recurring weekday or public-holiday service.
+            first, bands = (reviewed['routes'][colour][k] for k in ('first','bands'))
         routes[colour] = dict(stops=ids, first=first, bands=bands, pointsE6=route['points'])
     return dict(stops=stops, routes=routes)
 
@@ -188,7 +242,8 @@ def build(source, directory=None):
         dates = values['dates'] + values['observed']
         require(len(set(dates)) == len(dates) >= 11 and all(datetime.datetime.strptime(str(d),'%Y%m%d').year == int(year) for d in dates), 'holiday calendar')
         holidays[year] = sorted(dates)
-    data = canonical(dict(schema=1, provider='NTU', ltaTag=TAG, links=links, holidays=holidays, grey=grey, separate=separate,
+    _, overrides = adjustments()
+    data = canonical(dict(schema=2, provider='NTU', ltaTag=TAG, links=links, holidays=holidays, grey=grey, separate=separate, datedBands=overrides,
                           attribution='NTU Singapore: NTU Omnibus and Campus Bus Shuttle; MOM Singapore public holidays; LTA DataMall stop identifiers (Singapore Open Data Licence 1.0)', **source))
     require(len(data) <= 262144, 'oversized pack')
     return data
@@ -197,20 +252,19 @@ def build(source, directory=None):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--source', type=Path, help='fresh projection from ntu_source.cjs')
-    cli.add_argument('--calendar', type=Path, help='check Grey only against a fresh projection')
+    cli.add_argument('--calendar', type=Path, help='check Grey, notice and dated timetable projections')
     cli.add_argument('--lta', type=Path)
     cli.add_argument('--output', type=Path)
     args = cli.parse_args()
     reviewed = json.loads((NTU/'network.json').read_bytes())
     if args.calendar or args.source:
         projection = json.loads((args.source or args.calendar).read_bytes())
-        days = grey_calendar(projection['grey'])
-        if days != json.loads((NTU/'grey.json').read_bytes()):
-            print('Proposed Singapore dates and minute ranges:', json.dumps(days))
-            raise SystemExit('Grey service changed; review providers/ntu/grey.json')
-        print('Verified Grey service dates:', len(days))
+        from zoneinfo import ZoneInfo
+        today = datetime.datetime.now(ZoneInfo('Asia/Singapore'))
+        verify_calendar(projection, reviewed, int(today.strftime('%Y%m%d')))
+        print('Verified NTU adjusted bands and Grey service calendar')
     if args.source:
-        candidate = import_source(projection)
+        candidate = import_source(projection, reviewed)
         validate(candidate, identities())
         if candidate != reviewed:
             raise SystemExit('NTU source changed; review before replacing the snapshot')
