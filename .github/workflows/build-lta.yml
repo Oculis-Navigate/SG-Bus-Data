@@ -4,6 +4,10 @@ on:
     - cron: '16 19 * * 2,5' # Wed/Sat 03:16 Singapore; read-only
   workflow_dispatch:
     inputs:
+      projection_sha256:
+        description: Reviewed uncompressed catalogue SHA256 from preview (required for publication)
+        type: string
+        required: false
       publish:
         description: Publish the LTA catalogue as a new immutable release
         required: true
@@ -28,6 +32,9 @@ jobs:
           trap 'rm -rf "$RUNNER_TEMP/lta-release"' EXIT
           python3 -m unittest discover -s tests -p 'test_lta.py' -v
           python3 -m tools.lta --output "$RUNNER_TEMP/lta-release"
+          digest=$(jq -er '.asset.uncompressedSHA256' "$RUNNER_TEMP/lta-release/lta-manifest.json")
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "Reviewed projection input for publication: $digest" | tee -a "$GITHUB_STEP_SUMMARY"
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             python3 -m unittest discover -s tests -p 'test_lta_watch.py' -v
             tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
@@ -48,11 +55,20 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Build independently of other providers and routing releases
+      - name: Require the reviewed catalogue on reacquisition
+        env:
+          REVIEWED: ${{ inputs.projection_sha256 }}
         run: |
           set -euo pipefail
-          python3 -m unittest discover -s tests -p 'test_lta.py' -v
+          [[ "$REVIEWED" =~ ^[0-9a-f]{64}$ ]] || { echo 'Supply the SHA256 from the reviewed preview.'; exit 1; }
+          python3 -m unittest discover -s tests -p 'test_lta*.py' -v
           python3 -m tools.lta --output "$RUNNER_TEMP/lta-release"
+          python3 - "$RUNNER_TEMP/lta-release/lta-manifest.json" <<'PY'
+          import os, sys, time
+          from pathlib import Path
+          from tools.lta_watch import require_reviewed_projection
+          require_reviewed_projection(Path(sys.argv[1]).read_bytes(), os.environ['REVIEWED'], time.time())
+          PY
       - name: Publish new content-addressed LTA tag only
         env:
           GH_TOKEN: ${{ github.token }}

@@ -19,6 +19,13 @@ def read_manifest(raw, now):
     return m
 
 
+def require_reviewed_projection(raw, expected, now):
+    """A reacquisition may change age or compression, not passenger-facing data."""
+    m = read_manifest(raw, now)
+    require(m['asset']['uncompressedSHA256'] == expected,
+            'LTA catalogue differs from the reviewed preview; review a fresh acquisition before publishing')
+
+
 def compare(tag, published, preview, now):
     require(tag == 'lta-v1-' + hashlib.sha256(published).hexdigest(), 'LTA tag mismatch')
     old, new = (read_manifest(raw, now) for raw in (published, preview))

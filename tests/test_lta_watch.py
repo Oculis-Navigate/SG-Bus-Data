@@ -1,7 +1,7 @@
 import hashlib
 import json
 import unittest
-from tools.lta_watch import compare
+from tools.lta_watch import compare, require_reviewed_projection
 
 
 class WatchTests(unittest.TestCase):
@@ -22,6 +22,15 @@ class WatchTests(unittest.TestCase):
         self.assertIn('Display', self.check(3, content='c')[0])
         self.assertIn('Journey', self.check(3, routing='c')[0])
         self.assertEqual(len(self.check(15, 'c')), 2)
+
+    def test_reacquisition_cannot_silently_change_reviewed_services(self):
+        fresh = json.dumps(dict(schemaVersion=1, provider='lta', oldestPageAt=self.now,
+                                busRoutingFingerprint='bus-routing-v1:'+'a'*64,
+                                asset=dict(uncompressedSHA256='b'*64, sha256='c'*64))).encode()
+        require_reviewed_projection(fresh, 'b'*64, self.now)
+        for other in ['', 'b'*63, 'a'*64, 'c'*64]:
+            with self.assertRaisesRegex(ValueError, 'reviewed preview'):
+                require_reviewed_projection(fresh, other, self.now)
 
     def test_reject_wrong_or_future_base(self):
         with self.assertRaises(ValueError):
